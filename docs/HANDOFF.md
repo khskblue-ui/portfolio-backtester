@@ -461,6 +461,17 @@
     - 같은 날 배포 수정: `vercel.json`의 `ignoreCommand`가 직전 배포 커밋이 얕은 복제(10개) 밖으로 밀리면 `bad object`로 죽어
       배포가 ERROR가 됐다(신호 기록만 11일 쌓인 뒤 발생). 로직을 `scripts/vercel-ignore.sh`로 옮겨 커밋을 따로 받아 오고,
       없으면 빌드하도록 했다(`ignoreCommand`는 256자 제한).
+31. **QQQ 단일 포지션 판단 보고서 (2026-12-01, 사용자: 같은 논의가 반복되니 구간별 그래프로 종합해 달라)**:
+    `scripts/research/qqq-single/build-report.mjs` → `docs/research/qqq-single/qqq-single.{html,pdf}`(10쪽). 시세는
+    `scripts/research/qqq-single/fetch-data.mjs`로 받은 `data-src/qqq-single/*.csv`(QQQ, SPY, SCHD, NVDA, QQQE는 수정주가,
+    ^NDX, ^GSPC, ^IXIC, ^SOX는 배당 제외 지수, 2026-11-30까지). 지금 규칙 계산을 두 보고서가 같이 쓰도록
+    `scripts/reserve/lib.mjs`(RULE, createSim)로 분리했다(분리 전후 reserve-plan.html 동일 확인).
+    내용: 1971년부터 상대 강도와 뒤처진 기간(나스닥 종합 1983~1999년 15.7년, 나스닥100 2000~2020년 20.3년),
+    시작 달별 5년, 10년 결과(나스닥100 10년이 진 비율 7%, 모두 1998-11~2001-01 시작), 배당 포함 QQQ와 SPY(2000년 2~3월
+    매수만 지금도 SPY 우위), 하락과 회복 표, 20% 하락일에 S&P 500으로 갈아탔을 때(3년 뒤 8번 중 2번만 나음),
+    2000년과 지금 비교(10년 격차 4.8배 대 1.8배, 외부 출처 표), 지금 규칙 안에서 QQQ만과 SCHD, S&P 500 혼합,
+    국면별 차이와 걱정의 비용(7 : 3 SCHD는 연 0.8%p, 20년 14%), 다시 판단할 신호(제안 기준 3배, 1.5배, 연 15%p, 35배).
+    결론은 사용자가 내리지 않았다(제 판단: QQQ 유지 무리 없음, 나눈다면 팔지 말고 새 돈으로).
 
 ## 3. 도메인 규약 (어기면 수익률이 틀어지는 것들)
 
