@@ -2,7 +2,7 @@
   "notified": {
     "tripod": "2026-11-20"
   },
-  "asOf": "2026-11-30",
+  "asOf": "2026-12-01",
   "strategies": {
     "tripod": {
       "exposure": 0,
@@ -17,16 +17,16 @@
       "changedToday": false
     },
     "te3": {
-      "exposure": 0,
-      "holding": "현금 100%",
-      "since": "2026-11-19",
-      "changedToday": false
+      "exposure": 0.6,
+      "holding": "QQQ 60% + 현금 40%",
+      "since": "2026-12-01",
+      "changedToday": true
     },
     "tev3": {
-      "exposure": 0,
-      "holding": "현금 100%",
-      "since": "2026-11-19",
-      "changedToday": false
+      "exposure": 0.5,
+      "holding": "QQQ 50% + 현금 50%",
+      "since": "2026-12-01",
+      "changedToday": true
     },
     "tev2": {
       "exposure": 0,
@@ -35,5 +35,5 @@
       "changedToday": false
     }
   },
-  "nextExecution": "2026-12-01"
+  "nextExecution": "2026-12-02"
 }
