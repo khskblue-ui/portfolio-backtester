@@ -31,11 +31,13 @@ export function createSim({ QQQ, IRX }) {
     const hold = {}, cost = {}
     for (const a of assets) { hold[a.key] = (100 * base[a.key]) / px(a, dates[0]); cost[a.key] = 100 * base[a.key] }
     let cash = 100 * base.cash, taxPaid = 0
+    const taxLog = [] // [날짜, 세금, 그날 전체 평가액, 판 자산]
     const total = (d) => cash + assets.reduce((s, a) => s + hold[a.key] * px(a, d), 0)
     const byKey = Object.fromEntries(assets.map((a) => [a.key, a]))
     const sell = (key, amt, d) => { // 평균 단가 기준 차익에 과세(공제와 손익 합산 없음)
       const a = byKey[key], val = hold[key] * px(a, d), x = Math.min(amt, val * 0.9999), frac = x / val, tax = Math.max(0, x - cost[key] * frac) * o.tax
       hold[key] -= x / px(a, d); cost[key] *= 1 - frac; cash += x - tax; taxPaid += tax
+      if (tax > 0) taxLog.push([d, tax, total(d) + tax, key])
     }
     const buyA = (key, amt, d) => { const x = Math.min(amt, cash); if (x > 0) { hold[key] += x / px(byKey[key], d); cost[key] += x; cash -= x } }
     const others = assets.filter((a) => a.key !== 'qqq')
@@ -113,7 +115,7 @@ export function createSim({ QQQ, IRX }) {
       }
       series.push({ d, V: nav, qdd, w: weights(d, T) })
     }
-    return summarize(dates, series, events, rets, rfs, { stepDay, taxPaid })
+    return summarize(dates, series, events, rets, rfs, { stepDay, taxPaid, taxLog })
   }
 
   /** 견줄 기준: 기준 비중을 매달 첫 거래일에 되돌린다(세금 없음) */

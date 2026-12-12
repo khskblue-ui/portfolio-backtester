@@ -461,6 +461,10 @@
     - 같은 날 배포 수정: `vercel.json`의 `ignoreCommand`가 직전 배포 커밋이 얕은 복제(10개) 밖으로 밀리면 `bad object`로 죽어
       배포가 ERROR가 됐다(신호 기록만 11일 쌓인 뒤 발생). 로직을 `scripts/vercel-ignore.sh`로 옮겨 커밋을 따로 받아 오고,
       없으면 빌드하도록 했다(`ignoreCommand`는 256자 제한).
+    - 외부 리뷰 반영(2026-12-12, 사용자): 원칙을 고치는 때(1쪽), 생활자금 분리, 새 돈은 가장 모자란 자산 하나에, 국내 가격 3% 넘게 비싸면 매수 미룸(운용 쪽),
+      세금은 어디서 내나(판 날 떼어 두고 비중에서 뺌, 그 몫까지 더 팖, 12월 손실 확정과 공제 활용, 5월 납부)를 넣고 '아직 정하지 않은 것' 표를 없앴다.
+      부록 숫자 표는 따로 쪽(전체 11쪽). `lib.mjs`의 sim이 `taxLog`([날짜, 세금, 평가액, 자산])를 돌려준다(보고서 HTML은 이전과 같음 확인).
+      세금 크기: 2004년부터 QQQ를 판 해 5번, 해마다 전체의 1~2.5%(공제 없이), 2017년 비트코인 줄인 해는 과세라면 7.9%.
 31. **QQQ 단일 포지션 판단 보고서 (2026-12-01, 사용자: 같은 논의가 반복되니 구간별 그래프로 종합해 달라)**:
     `scripts/research/qqq-single/build-report.mjs` → `docs/research/qqq-single/qqq-single.{html,pdf}`(10쪽). 시세는
     `scripts/research/qqq-single/fetch-data.mjs`로 받은 `data-src/qqq-single/*.csv`(QQQ, SPY, SCHD, NVDA, QQQE는 수정주가,

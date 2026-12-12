@@ -183,6 +183,10 @@ const FALL = 1 - (RULE.target / RULE.upper - RULE.target) / REST // 나머지 �
 const RISE = (RULE.target / RULE.lower - RULE.target) / REST - 1 // 나머지 자산이 이만큼 오르면 현금이 하한
 // ── 설계 배경에 쓰는 값 ─────────────────────────────────────────────────────
 const s14 = SCEN[0], s04 = SCEN[1], s99 = SCEN[2]
+/** 세금 반영 계산(팔 때 바로 22%를 현금에서 뺌)에서 해마다 낸 세금. QQQ는 지금도 과세, 그 밖(비트코인, 금)은 지금 과세가 아님 */
+const taxYears = (r) => { const by = {}; for (const [d, t, T, k] of r.taxLog) { const y = d.slice(0, 4); by[y] = by[y] ?? { qqq: 0, other: 0 }; by[y][k === 'qqq' ? 'qqq' : 'other'] += t / T } return Object.entries(by).sort() }
+const TAX04 = taxYears(s04.tax).filter(([, v]) => v.qqq > 0), TAX14 = taxYears(s14.tax)
+const TAXBTC = TAX14.reduce((m, x) => (x[1].other > m[1].other ? x : m))
 /** QQQ가 역대 최고 종가에서 firstDd만큼 내린 날과 그 뒤 (자료 시작 1999년 3월부터) */
 const HITS = (() => {
   const dates = [...QQQ.keys()].sort(), out = []
@@ -249,6 +253,7 @@ const dd22 = { plan: winMdd(s04.plan, ...BEAR22), hold: winMdd(s04.hold, ...BEAR
 const cmpRow = (label, key, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td>${SCEN.map((s) => `<td class="n">${pct(s[key].cagr)}</td><td class="n">${pct(s[key].mdd)}</td>`).join('')}</tr>`
 
 // 본문 서술을 계산이 뒷받침하는지 확인
+check(TAX04.length >= 5 && TAX04.every(([, v]) => v.qqq < 0.026) && TAXBTC[1].other > 0.05, '2004~: QQQ를 판 해의 세금은 해마다 전체의 2.6% 아래, 2014~: 비트코인을 줄인 해에는 과세라면 5% 넘음')
 check(HITS_PAST.length === 5 && HITS_PAST[0].d.startsWith('2000') && HITS_PAST[0].after3 < -0.5 && HITS_PAST.slice(1, 4).every((h) => h.after3 > 0.3) && QNOW.lowDd < -0.19, 'QQQ -20%는 이번 전에 5번, 2000년만 3년 뒤 크게 낮고 그 뒤 세 번은 30% 넘게 높음. 이번 하락은 19% 넘게 내림')
 check(upperBuys.length >= 6 && [s04, s99].every((s) => s.plan.buys.every((e) => e.qdd <= -0.4)) && s14.plan.buys.every((e) => e.qdd > -0.2 && s14.plan.trims.filter((t) => t.d <= e.d).length >= 3), '현금 40%로 산 날: 2004~와 1999~에서는 모두 QQQ가 40% 넘게 낮았고, 2014~의 두 번은 비트코인을 세 번 넘게 줄인 뒤라 20%보다 덜 내렸을 때')
 check(up35calm.length >= 1, '상한 35%면 QQQ가 최고가 근처일 때 산 날이 있음')
@@ -552,6 +557,9 @@ table.t.dense { margin: 3pt 0; }
 table.t tr.sep td { border-top: 1.5px solid #c9ccd4; }
 table.t tr.pick td { background: #f4f7ff; font-weight: 600; }
 .foot { font-size: 8.5pt; color: ${C.ink3}; margin: 4pt 0 0; }
+.meta { margin-top: 10pt; border: 1px solid #cdd9ff; background: #f4f7ff; border-radius: 10px; padding: 8pt 11pt; font-size: 9.2pt; line-height: 1.5; }
+.meta b { display: block; color: #2962ff; font-size: 10pt; margin-bottom: 2pt; } .meta span { color: ${C.ink2}; }
+.pipe.four { grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; }
 .flow { display: grid; gap: 6pt; margin: 8pt 0; }
 .step { display: grid; grid-template-columns: 22pt 1fr 1fr; gap: 8pt; align-items: stretch; break-inside: avoid; }
 .step .no { width: 20pt; height: 20pt; line-height: 20pt; text-align: center; border-radius: 50%; background: ${C.ink}; color: #fff; font-size: 9pt; font-weight: 700; margin-top: 6pt; }
@@ -697,7 +705,7 @@ const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>
 <style>${css}</style></head><body>
 
 <section class="page">
-  <div class="kicker">운용 규칙, 2026.11.21 고침, 자료는 ${ymd(QNOW.lastDay)}까지</div>
+  <div class="kicker">운용 규칙, 2026.12.12 고침, 자료는 ${ymd(QNOW.lastDay)}까지</div>
   <h1>현금 비중으로 사고파는 규칙</h1>
   <p class="lead">현금이 ${p0(RULE.lower)} 이하나 ${p0(RULE.upper)} 이상이 되면 전부 기준 비중으로 되돌립니다.</p>
   ${heroGauge()}
@@ -713,6 +721,7 @@ const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>
     <div class="rti"><span class="no">3</span><b>새로 들어오는 돈</b>${icon(3)}<p>현금이 기준보다 적으면 현금에, 아니면 모자란 자산에</p></div>
     <div class="rti"><span class="no">4</span><b>금, 암호화폐 상한</b>${icon(4)}<p>${p0(RULE.trimAt)} 이상이면 ${p0(RULE.trimTo)}로 줄이고 현금에</p></div>
   </div>
+  <div class="meta"><b>이 원칙을 고치는 때</b><span>소득, 목표 기간, 돈을 쓸 계획이 바뀔 때만 고칩니다. 값이 오르거나 내렸다는 이유로는 고치지 않습니다. 고칠 때는 하루 지나서 다시 보고 정합니다.</span></div>
 </section>
 
 <section class="page">
@@ -807,9 +816,12 @@ ${recentPage()}
 
   <h3>그 밖에 정해 둔 것</h3>
   <div class="pipe three">
+    <div><b>생활자금은 따로</b><span>몇 년 안에 쓸 돈과 비상금은 이 자산에 넣지 않습니다. 현금 ${p0(RULE.target)}는 투자용입니다</span></div>
     <div><b>돈을 뺄 때는 현금에서</b><span>그래서 현금이 ${p0(RULE.lower)} 이하가 되면 2번 규칙대로 되돌립니다</span></div>
-    <div><b>규칙에 없는 주식</b><span>일반 주식은 QQQ 몫에, 암호화폐 관련 주식은 암호화폐 몫에 넣어 셉니다</span></div>
     <div><b>전부 일반 계좌에서</b><span>언제 현금이 필요할지 모르기 때문입니다</span></div>
+    <div><b>새로 들어오는 돈은 한 자산에</b><span>가장 모자란 자산 하나를 삽니다. 나눠 사면 매매만 늘어납니다</span></div>
+    <div><b>국내 값이 3% 넘게 비싸면 미룸</b><span>KRX 금값이나 거래소 원화 시세가 국제 시세보다 3% 넘게 비싸면 그 자산은 사지 않고 다음으로 미룹니다</span></div>
+    <div><b>규칙에 없는 주식</b><span>일반 주식은 QQQ 몫에, 암호화폐 관련 주식은 암호화폐 몫에 넣어 셉니다</span></div>
   </div>
 
   <h3>비중을 재는 법</h3>
@@ -828,11 +840,11 @@ ${recentPage()}
     ${taxCard('암호화폐', '2027~', '과세 예정. 여러 번 미뤄져 확인 필요', C.btc)}
     ${taxCard('암호화폐 관련 주식', '22%', '미국 상장이면 QQQ와 이익, 손실을 합침', C.btc)}
   </div>
-  <p class="foot">세금은 다음 해에 냅니다. 판 해에는 낼 세금만큼을 현금 비중 계산에서 빼 둡니다. 현금 ${p0(RULE.lower)} 이하가 되어 QQQ를 팔면 한 번에 전체 자산의 0.7~2.1%가 세금이었습니다(독립 검토).</p>
+  <p class="foot">세금을 어디서 내는지는 다음 쪽에 있습니다.</p>
 </section>
 
 <section class="page">
-  <div class="kicker">받아들일 것과 남은 결정</div>
+  <div class="kicker">받아들일 것과 세금</div>
   <h2>이 규칙으로 치르는 것</h2>
   <div class="stats">
     ${stat(pct(s99.plan.mdd), '닷컴 구간의 전체 낙폭 (QQQ 70, 현금 30으로 시작)')}
@@ -843,13 +855,30 @@ ${recentPage()}
     ${stat('없음', '환율과 국내 가격(KRX 금값, 거래소 원화 시세)은 계산에 없습니다')}
   </div>
 
-  <h2 style="margin-top:16pt">아직 정하지 않은 것</h2>
-  <table class="t"><thead><tr><th style="width:26%">항목</th><th style="width:34%">지금</th><th>고를 수 있는 것</th></tr></thead><tbody>
-    <tr><td>새로 들어온 돈을 나누는 방법</td><td>가장 모자란 자산 하나를 삽니다.</td><td>그대로 두기 / 모자란 만큼 비례해서 나누기</td></tr>
-    <tr><td>국내 값이 국제 값보다 비쌀 때</td><td>정하지 않았습니다.</td><td>차이가 3%를 넘으면 매수를 미루기 / 그대로 사기</td></tr>
-  </tbody></table>
+  <h2 style="margin-top:14pt">세금은 어디서 내나</h2>
+  <p class="sub">판 해의 세금은 다음 해 5월에 냅니다. 그때 현금에서 갑자기 빼면 현금이 ${p0(RULE.lower)}에 걸려 또 팔고, 그 매도가 다시 세금을 만들 수 있습니다. 그래서 판 날 미리 떼어 둡니다.</p>
+  <div class="pipe four">
+    <div><b>1. 판 날 떼어 둠</b><span>올해 차익에서 250만 원을 뺀 금액의 22%를 단기 국채 ETF에 그대로 두되, 비중 계산에서는 뺍니다</span></div><i>→</i>
+    <div><b>2. 그만큼 더 팖</b><span>2번 규칙으로 팔 때는 떼어 둘 돈까지 팝니다. 떼고 나서 현금이 ${p0(RULE.target)}가 되게</span></div><i>→</i>
+    <div><b>3. 12월에 줄임</b><span>손실 중인 종목은 팔고 다시 사서 손실을 확정하고, 공제가 남으면 오른 종목을 팔고 다시 사서 쓴다</span></div><i>→</i>
+    <div><b>4. 5월에 그 돈으로 냄</b><span>이미 비중에서 빠진 돈이라 내도 비중이 바뀌지 않고, 규칙이 걸리지 않습니다</span></div>
+  </div>
+  <div class="cols" style="margin-top:6pt">
+    <div><div class="cap">해마다 낸 세금 (전체 평가액 대비, 넉넉하게 잡은 값)</div>
+      ${hbars([...TAX04.map(([y, v]) => ({ label: `${y}년 QQQ 매도`, v: v.qqq, text: pct(v.qqq) })), { label: `${TAXBTC[0]}년 비트코인 줄임`, v: TAXBTC[1].other, text: `${pct(TAXBTC[1].other)} (과세라면)`, color: C.btc }], { Wd: 330, L: 112, R: 76, rh: 15, max: 0.09 })}
+    </div>
+    <div><ul class="take" style="margin-top:2pt">
+      <li><b>QQQ를 판 해</b>: 2004년부터 계산에서 ${TAX04.length}번, 해마다 전체의 ${p0(Math.min(...TAX04.map(([, v]) => v.qqq)))}~${pct(Math.max(...TAX04.map(([, v]) => v.qqq)))}였습니다. 공제와 손실 상계를 빼고 계산한 값이라 실제는 이보다 적습니다.</li>
+      <li><b>암호화폐 과세가 시작되면 커질 수 있습니다</b>: ${TAXBTC[0]}년처럼 비트코인이 크게 올라 여러 번 줄이면 한 해에 전체의 ${p0(TAXBTC[1].other)}까지 나옵니다. 떼어 두는 규칙이 가장 필요한 경우입니다.</li>
+      <li><b>12월 정리는 확인 필요</b>: 국내에는 미국식 워시세일 규정이 없는 것으로 알고 있지만, 실행 전에 증권사나 세무사에게 확인합니다.</li>
+    </ul></div>
+  </div>
 
-  <h2 style="margin-top:16pt">부록 1. 숫자로 보기</h2>
+</section>
+
+<section class="page">
+  <div class="kicker">부록</div>
+  <h2>부록 1. 숫자로 보기</h2>
   <p class="sub">칸마다 연수익률과 최대 낙폭입니다.</p>
   <table class="t dense"><thead><tr><th>방식</th>${SCEN.map((s) => `<th class="n" colspan="2">${s.title.replace(/ \(.*\)/, '')}</th>`).join('')}</tr></thead><tbody>
     ${cmpRow('그냥 둔 경우 (금, 암호화폐 상한만 적용)', 'hold')}
